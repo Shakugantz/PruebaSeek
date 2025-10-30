@@ -32,8 +32,9 @@ API RESTful profesional para gestión de librería desarrollada con Django REST 
 **🚀 API desplegada en AWS EC2:**
 
 - **URL Base**: http://54.146.25.116:8000
-- **Documentación Swagger**: http://54.146.25.116:8000/swagger/
-- **Documentación ReDoc**: http://54.146.25.116:8000/redoc/
+- **Documentación Swagger**: http://54.146.25.116:8000/api/docs/
+- **Documentación ReDoc**: http://54.146.25.116:8000/api/redoc/
+- **Schema OpenAPI**: http://54.146.25.116:8000/api/schema/
 
 ### 🔑 Credenciales de Prueba
 
