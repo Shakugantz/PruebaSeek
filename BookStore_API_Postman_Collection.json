@@ -1,0 +1,891 @@
+{
+	"info": {
+		"_postman_id": "bookstore-api-2024",
+		"name": "BookStore API - Complete Collection",
+		"description": "Colección completa de la API BookStore con casos de éxito y error.\n\n**Autor:** Kalin (@Shakugantz)\n**Repositorio:** https://github.com/Shakugantz/PruebaSeek\n\n## Configuración Inicial\n1. Importar esta colección en Postman\n2. Configurar variables de entorno (ver pestaña Variables)\n3. Ejecutar \"Register User\" o \"Login\" primero para obtener token\n4. El token se guardará automáticamente en variables\n\n## Estructura\n- **Auth**: Endpoints de autenticación\n- **Books - CRUD**: Operaciones básicas de libros\n- **Books - Search**: Búsquedas y filtros\n- **Statistics**: Agregaciones de MongoDB\n- **Error Cases**: Casos de error documentados",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Authentication",
+			"item": [
+				{
+					"name": "Register User (Success - 201)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Response has token\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('token');",
+									"    pm.expect(jsonData).to.have.property('user');",
+									"    pm.expect(jsonData.user).to.have.property('email');",
+									"    ",
+									"    // Save token for subsequent requests",
+									"    pm.environment.set(\"auth_token\", jsonData.token);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"user{{$randomInt}}@bookstore.com\",\n  \"password\": \"password123\",\n  \"password_confirm\": \"password123\",\n  \"full_name\": \"Usuario Prueba\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/register/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "register", ""]
+						},
+						"description": "**Caso exitoso:** Registra un nuevo usuario y retorna token JWT.\n\n**Response esperada (201):**\n```json\n{\n  \"token\": \"eyJhbGc...\",\n  \"user\": {\n    \"id\": \"...\",\n    \"email\": \"user@bookstore.com\",\n    \"full_name\": \"Usuario Prueba\",\n    \"role\": \"user\"\n  },\n  \"expires_in\": 24\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Register User (Error - 400 Email Duplicado)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Error message present\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('error');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@bookstore.com\",\n  \"password\": \"password123\",\n  \"password_confirm\": \"password123\",\n  \"full_name\": \"Usuario Duplicado\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/register/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "register", ""]
+						},
+						"description": "**Caso de error:** Intenta registrar email que ya existe.\n\n**Response esperada (400):**\n```json\n{\n  \"error\": \"Email ya existe\",\n  \"detail\": \"Ya existe un usuario registrado con este email\"\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Login (Success - 200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Token received and saved\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('token');",
+									"    pm.environment.set(\"auth_token\", jsonData.token);",
+									"    console.log(\"Token saved:\", jsonData.token);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@bookstore.com\",\n  \"password\": \"admin123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "login", ""]
+						},
+						"description": "**Caso exitoso:** Login con credenciales válidas.\n\n**Response esperada (200):**\n```json\n{\n  \"token\": \"eyJhbGc...\",\n  \"user\": {\n    \"id\": \"...\",\n    \"email\": \"admin@bookstore.com\",\n    \"full_name\": \"Admin\",\n    \"role\": \"admin\"\n  },\n  \"expires_in\": 24\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Login (Error - 401 Credenciales Inválidas)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});",
+									"",
+									"pm.test(\"Error message present\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('error');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@bookstore.com\",\n  \"password\": \"wrongpassword\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/login/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "login", ""]
+						},
+						"description": "**Caso de error:** Login con contraseña incorrecta.\n\n**Response esperada (401):**\n```json\n{\n  \"error\": \"Credenciales inválidas\",\n  \"detail\": \"Email o contraseña incorrectos\"\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Current User (Success - 200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"User data present\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('email');",
+									"    pm.expect(jsonData).to.have.property('full_name');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/auth/me/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "me", ""]
+						},
+						"description": "**Caso exitoso:** Obtiene información del usuario autenticado."
+					},
+					"response": []
+				},
+				{
+					"name": "Logout (Success - 200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/auth/logout/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "logout", ""]
+						},
+						"description": "**Caso exitoso:** Cierra sesión e invalida el token."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Books - CRUD",
+			"item": [
+				{
+					"name": "Create Book (Success - 201)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"",
+									"pm.test(\"Book created with ID\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"    pm.expect(jsonData).to.have.property('title');",
+									"    pm.environment.set(\"book_id\", jsonData.id);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Cien años de soledad\",\n  \"author\": \"Gabriel García Márquez\",\n  \"isbn\": \"978-0307474728\",\n  \"published_year\": 1967,\n  \"genre\": \"Realismo mágico\",\n  \"price\": 25.99,\n  \"stock\": 15,\n  \"publisher\": \"Editorial Sudamericana\",\n  \"description\": \"Una obra maestra de la literatura latinoamericana\",\n  \"language\": \"es\",\n  \"pages\": 417,\n  \"tags\": [\"clásico\", \"latinoamericano\"]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/books/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", ""]
+						},
+						"description": "**Caso exitoso:** Crea un nuevo libro.\n\n**Response esperada (201):** Libro creado con ID generado."
+					},
+					"response": []
+				},
+				{
+					"name": "Create Book (Error - 400 ISBN Duplicado)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"pm.test(\"Error about ISBN\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(JSON.stringify(jsonData)).to.include('ISBN');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Libro Duplicado\",\n  \"author\": \"Autor Test\",\n  \"isbn\": \"978-0307474728\",\n  \"published_year\": 2024,\n  \"genre\": \"Ficción\",\n  \"price\": 19.99,\n  \"stock\": 10\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/books/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", ""]
+						},
+						"description": "**Caso de error:** Intenta crear libro con ISBN duplicado.\n\n**Response esperada (400):**\n```json\n{\n  \"error\": \"El ISBN 978-0307474728 ya existe\"\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "List Books (Success - 200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Response has pagination\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('results');",
+									"    pm.expect(jsonData).to.have.property('count');",
+									"    pm.expect(jsonData).to.have.property('page');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/books/?page=1&page_size=10",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", ""],
+							"query": [
+								{
+									"key": "page",
+									"value": "1"
+								},
+								{
+									"key": "page_size",
+									"value": "10"
+								}
+							]
+						},
+						"description": "**Caso exitoso:** Lista libros paginados."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Book by ID (Success - 200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Book details present\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"    pm.expect(jsonData).to.have.property('title');",
+									"    pm.expect(jsonData).to.have.property('author');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/books/{{book_id}}/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", "{{book_id}}", ""]
+						},
+						"description": "**Caso exitoso:** Obtiene detalles de un libro específico."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Book by ID (Error - 404 Not Found)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {",
+									"    pm.response.to.have.status(404);",
+									"});",
+									"",
+									"pm.test(\"Error message present\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('error');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/books/507f1f77bcf86cd799439999/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", "507f1f77bcf86cd799439999", ""]
+						},
+						"description": "**Caso de error:** Intenta obtener libro que no existe.\n\n**Response esperada (404):**\n```json\n{\n  \"error\": \"Libro con ID 507f1f77bcf86cd799439999 no encontrado\"\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Update Book (Success - 200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Book updated\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('id');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"price\": 29.99,\n  \"stock\": 50\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/books/{{book_id}}/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", "{{book_id}}", ""]
+						},
+						"description": "**Caso exitoso:** Actualiza precio y stock del libro."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Book (Success - 204)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {",
+									"    pm.response.to.have.status(204);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/books/{{book_id}}/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", "{{book_id}}", ""]
+						},
+						"description": "**Caso exitoso:** Elimina libro (soft delete)."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Books - Search & Filters",
+			"item": [
+				{
+					"name": "Search Books by Text (Success - 200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/books/?search=García",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", ""],
+							"query": [
+								{
+									"key": "search",
+									"value": "García"
+								}
+							]
+						},
+						"description": "**Caso exitoso:** Busca libros por texto en título/autor."
+					},
+					"response": []
+				},
+				{
+					"name": "Filter by Genre (Success - 200)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/books/?genre=Realismo mágico",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", ""],
+							"query": [
+								{
+									"key": "genre",
+									"value": "Realismo mágico"
+								}
+							]
+						},
+						"description": "**Caso exitoso:** Filtra libros por género."
+					},
+					"response": []
+				},
+				{
+					"name": "Filter by Price Range (Success - 200)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/books/?min_price=20&max_price=30",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", ""],
+							"query": [
+								{
+									"key": "min_price",
+									"value": "20"
+								},
+								{
+									"key": "max_price",
+									"value": "30"
+								}
+							]
+						},
+						"description": "**Caso exitoso:** Filtra libros por rango de precio."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Statistics",
+			"item": [
+				{
+					"name": "Statistics by Author (Success - 200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Statistics data present\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('count');",
+									"    pm.expect(jsonData).to.have.property('results');",
+									"    if (jsonData.results.length > 0) {",
+									"        pm.expect(jsonData.results[0]).to.have.property('author');",
+									"        pm.expect(jsonData.results[0]).to.have.property('total_books');",
+									"    }",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/books/statistics/by-author/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", "statistics", "by-author", ""]
+						},
+						"description": "**Caso exitoso:** Obtiene estadísticas agrupadas por autor usando MongoDB aggregation pipeline.\n\n**Incluye:**\n- Total de libros por autor\n- Stock total\n- Precios (promedio, min, max)\n- Valor total del inventario\n- Géneros\n- Lista de libros"
+					},
+					"response": []
+				},
+				{
+					"name": "Statistics by Genre (Success - 200)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test(\"Statistics data present\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('count');",
+									"    pm.expect(jsonData).to.have.property('results');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/books/statistics/by-genre/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", "statistics", "by-genre", ""]
+						},
+						"description": "**Caso exitoso:** Obtiene estadísticas agrupadas por género.\n\n**Incluye:**\n- Total de libros por género\n- Stock total\n- Precio promedio\n- Número de autores diferentes\n- Valor total del inventario"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Error Cases",
+			"item": [
+				{
+					"name": "Unauthorized Access (Error - 401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/books/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", ""]
+						},
+						"description": "**Caso de error:** Intenta acceder sin token de autenticación.\n\n**Response esperada (401):**\n```json\n{\n  \"error\": \"No autenticado\",\n  \"detail\": \"Token de autenticación no proporcionado\"\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid Token (Error - 401)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 401\", function () {",
+									"    pm.response.to.have.status(401);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer invalid-token-here"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/books/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", ""]
+						},
+						"description": "**Caso de error:** Intenta acceder con token inválido.\n\n**Response esperada (401):**\n```json\n{\n  \"error\": \"Token inválido\",\n  \"detail\": \"El token proporcionado no es válido\"\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Validation Error (Error - 400)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Libro sin campos requeridos\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/books/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", ""]
+						},
+						"description": "**Caso de error:** Intenta crear libro sin campos obligatorios.\n\n**Response esperada (400):**\n```json\n{\n  \"author\": [\"Este campo es requerido\"],\n  \"isbn\": [\"Este campo es requerido\"],\n  \"published_year\": [\"Este campo es requerido\"],\n  \"genre\": [\"Este campo es requerido\"],\n  \"price\": [\"Este campo es requerido\"],\n  \"stock\": [\"Este campo es requerido\"]\n}\n```"
+					},
+					"response": []
+				},
+				{
+					"name": "Server Error Simulation (Error - 500)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Note: This would return 500 if MongoDB is down",
+									"pm.test(\"Response received\", function () {",
+									"    pm.response.to.be.error;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{auth_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/books/statistics/by-author/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "books", "statistics", "by-author", ""]
+						},
+						"description": "**Caso de error:** Simula error del servidor (detener MongoDB para probar).\n\n**Response esperada (500):**\n```json\n{\n  \"error\": \"Error interno del servidor\",\n  \"detail\": \"Ocurrió un error al procesar la solicitud\"\n}\n```\n\n**Nota:** Para probar este caso, detén MongoDB temporalmente."
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://54.146.25.116:8000",
+			"type": "string"
+		},
+		{
+			"key": "auth_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "book_id",
+			"value": "",
+			"type": "string"
+		}
+	]
+}

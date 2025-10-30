@@ -27,6 +27,43 @@ API RESTful profesional para gestión de librería desarrollada con Django REST 
 
 ---
 
+## 🌐 Demo en Vivo
+
+**🚀 API desplegada en AWS EC2:**
+
+- **URL Base**: http://54.146.25.116:8000
+- **Documentación Swagger**: http://54.146.25.116:8000/swagger/
+- **Documentación ReDoc**: http://54.146.25.116:8000/redoc/
+
+### 🔑 Credenciales de Prueba
+
+```json
+{
+  "admin": {
+    "email": "admin@bookstore.com",
+    "password": "Admin123!"
+  },
+  "user": {
+    "email": "user@bookstore.com",
+    "password": "User123!"
+  }
+}
+```
+
+### 📮 Postman Collection
+
+Importa la colección completa: [`BookStore_API_Postman_Collection.json`](./BookStore_API_Postman_Collection.json)
+
+La colección incluye:
+
+- ✅ Todos los endpoints documentados
+- ✅ Casos de éxito (200, 201, 204)
+- ✅ Casos de error (400, 401, 404, 500)
+- ✅ Tests automáticos
+- ✅ Variables pre-configuradas
+
+---
+
 ## 🏗️ Arquitectura
 
 ```
@@ -393,6 +430,7 @@ PruebaSeek/
 ├── .gitignore                 # Archivos ignorados
 ├── requirements.txt           # Dependencias
 ├── pytest.ini                 # Config de tests
+├── BookStore_API_Postman_Collection.json
 └── README.md                  # Este archivo
 ```
 
